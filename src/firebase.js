@@ -16,6 +16,9 @@ const config = {
 }
 
 export const firebaseConfigured = Boolean(config.apiKey && config.projectId && config.authDomain)
+// Names (never values) of required settings that were missing when the site was built.
+export const missingConfig = [['apiKey', 'NOTESYNC_FIREBASE_API_KEY'], ['authDomain', 'NOTESYNC_FIREBASE_AUTH_DOMAIN'], ['projectId', 'NOTESYNC_FIREBASE_PROJECT_ID']]
+  .filter(([k]) => !config[k]).map(([, name]) => name)
 
 export const app = firebaseConfigured ? initializeApp(config) : null
 export const auth = app ? getAuth(app) : null

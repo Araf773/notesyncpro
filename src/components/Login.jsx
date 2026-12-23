@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NotebookPen, Eye, EyeOff, MailCheck, Loader2 } from 'lucide-react'
 import { useStore } from '../store'
 import {
-  firebaseConfigured, loginWithGoogle, signInWithEmail, signUpWithEmail, resetPassword,
+  firebaseConfigured, missingConfig, loginWithGoogle, signInWithEmail, signUpWithEmail, resetPassword,
   resendVerification, refreshUser, logout, authMessage, GMAIL_RE,
 } from '../firebase'
 
@@ -61,6 +61,10 @@ export default function Login() {
       <Shell>
         <h1 className="display auth-title">NoteSync <span style={{ color: 'var(--blue)' }}>Pro</span></h1>
         <p className="muted auth-sub">Cloud sign-in isn’t set up on this site yet.</p>
+        <div className="auth-msg error small" style={{ textAlign: 'left' }}>
+          Missing when this version was built:<br />{missingConfig.map((n) => <code key={n} style={{ display: 'block' }}>{n}</code>)}
+          Add them in your host’s environment variables (Production), then redeploy.
+        </div>
         <button className="btn auth-btn" onClick={enterOffline}>Continue offline on this device</button>
       </Shell>
     )

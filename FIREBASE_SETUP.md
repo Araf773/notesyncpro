@@ -81,7 +81,7 @@ These rules mean: a user can only read/write their own notes, and only after the
 
 The Firebase web `apiKey` is **not a secret** — it is always visible in the browser for every Firebase website, and that's by design. Your data is protected by the login + Firestore rules (Part 4), not by hiding the key. You can still stop other websites from using it:
 
-1. Open **https://console.cloud.google.com/apis/credentials** and select your Firebase project at the top.
+1. Open **https://console.cloud.google.com/apis/credentials**. Click the **project picker** at the top (next to the Google Cloud logo) → **All** tab → choose the project with the **same name/ID as your Firebase project**. (Other projects, e.g. a Gemini API one, won't have this key.)
 2. Under **API Keys**, click the key named **Browser key (auto created by Firebase)**.
 3. **Application restrictions** → **Websites** → **Add** each of:
    - `https://notesync-pro.vercel.app/*` (your Vercel address)
