@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  // Only variables starting with NOTESYNC_ are read into the app (instead of Vite's default VITE_).
+  envPrefix: 'NOTESYNC_',
   build: {
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
