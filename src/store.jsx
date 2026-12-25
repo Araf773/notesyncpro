@@ -31,6 +31,7 @@ export function StoreProvider({ children }) {
   const [offline, setOffline] = useState(() => localStorage.getItem(OFFLINE_FLAG) === '1')
   const [state, setState] = useState({ data: EMPTY, status: { state: 'connecting', pending: 0 } })
   const engine = useRef(null)
+  const [localTheme, setLocalTheme] = useState(() => localStorage.getItem('notesync-theme') || 'dark')
   const [, bump] = useState(0) // re-render after reload() updates emailVerified in place
 
   useEffect(() => {
@@ -55,9 +56,9 @@ export function StoreProvider({ children }) {
   const pendingVerification = authUser && !verified ? authUser : null
 
   const { data, status } = state
-  const settings = { ...DEFAULT_SETTINGS, ...(data.meta.settings || {}) }
+  const settings = { ...DEFAULT_SETTINGS, theme: localTheme, ...(data.meta.settings || {}) }
 
-  useEffect(() => { document.documentElement.dataset.theme = settings.theme }, [settings.theme])
+  useEffect(() => { document.documentElement.dataset.theme = settings.theme; localStorage.setItem('notesync-theme', settings.theme) }, [settings.theme])
 
   const put = useCallback((col, id, v) => engine.current?.put(col, id, v), [])
   const remove = useCallback((col, id) => engine.current?.remove(col, id), [])
@@ -98,7 +99,7 @@ export function StoreProvider({ children }) {
       const prev = data.meta.typing?.sessions || []
       put('meta', 'typing', { sessions: [...prev, { ...result, at: Date.now() }].slice(-100) })
     },
-    setSettings(patch) { put('meta', 'settings', { ...settings, ...patch }) },
+    setSettings(patch) { if (patch.theme) setLocalTheme(patch.theme); put('meta', 'settings', { ...settings, ...patch }) },
   }), [put, remove, data.meta, settings])
 
   return <Ctx.Provider value={{ user, data, status, settings, actions, enterOffline, exitOffline, pendingVerification, refreshAuth: () => bump((x) => x + 1) }}>{children}</Ctx.Provider>

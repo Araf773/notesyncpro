@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useEditor, EditorContent, useEditorState } from '@tiptap/react'
+import { useEditor, EditorContent, useEditorState, Extension } from '@tiptap/react'
 import { StarterKit } from '@tiptap/starter-kit'
 import { TextStyle, Color, FontFamily, FontSize, BackgroundColor } from '@tiptap/extension-text-style'
 import { Highlight } from '@tiptap/extension-highlight'
@@ -14,12 +14,30 @@ import TurndownService from 'turndown'
 import {
   Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Superscript as Sup, Subscript as Sub, Code, Highlighter, RemoveFormatting,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, ListChecks, Indent, Outdent, Quote, SquareCode, Minus,
-  Link2, ImagePlus, Table2, BookPlus, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Maximize2, Minimize2, Download, Trash2, RotateCcw, ArrowLeft, Rows3, Columns3, X, Printer,
+  Link2, ImagePlus, Table2, Merge, Split, ArrowUpToLine, ArrowLeftToLine, Heading as HeadingIcon, BookPlus, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Maximize2, Minimize2, Download, Trash2, RotateCcw, ArrowLeft, Rows3, Columns3, X, Printer,
 } from 'lucide-react'
 import { useStore, timeAgo } from '../store'
 
 const FONTS = ['Inter', 'Source Serif 4', 'Space Grotesk', 'JetBrains Mono', 'Georgia', 'Arial']
 const SIZES = ['12px', '14px', '16px', '17px', '20px', '24px', '30px', '36px']
+// Enter = next line (no gap). Shift+Enter = new paragraph with a blank line. Tab / Shift+Tab nest list items.
+const Keys = Extension.create({
+  name: 'noteKeys',
+  priority: 1000,
+  addKeyboardShortcuts() {
+    const inList = (e) => e.isActive('listItem') || e.isActive('taskItem')
+    const item = (e) => (e.isActive('taskItem') ? 'taskItem' : 'listItem')
+    return {
+      'Shift-Enter': ({ editor: e }) => {
+        if (inList(e) || e.isActive('codeBlock') || e.isActive('table')) return false
+        return e.chain().splitBlock().splitBlock().run()
+      },
+      Tab: ({ editor: e }) => { if (!inList(e)) return false; e.commands.sinkListItem(item(e)); return true },
+      'Shift-Tab': ({ editor: e }) => { if (!inList(e)) return false; e.commands.liftListItem(item(e)); return true },
+    }
+  },
+})
+
 const HIGHLIGHTS = ['#FDE047', '#86EFAC', '#93C5FD', '#FCA5A5', '#FDBA74']
 
 export default function Editor({ note, go, focus, setFocus, collapsed, toggleCollapse }) {
@@ -29,6 +47,7 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
   const saveTimer = useRef(null)
   const [wordModal, setWordModal] = useState(null)
   const [tagDraft, setTagDraft] = useState('')
+  const [linkModal, setLinkModal] = useState(null)
 
   const flushSave = (ed) => {
     clearTimeout(saveTimer.current)
@@ -40,7 +59,8 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
+      StarterKit.configure({ link: { openOnClick: false, autolink: true, HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' } } }),
+      Keys,
       TextStyle, Color, FontFamily, FontSize, BackgroundColor,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -48,11 +68,20 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
       Image.configure({ allowBase64: true }),
       Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
       Subscript, Superscript,
-      Placeholder.configure({ placeholder: 'Start writing… type # for a heading, - for a list, [] for a checklist' }),
+      Placeholder.configure({ placeholder: 'Start writing…' }),
       CharacterCount,
     ],
     content: note.html || '',
     editable: !note.trashed,
+    editorProps: {
+      // Clicking a link opens it in a new tab.
+      handleClick: (view, pos, event) => {
+        const a = event.target.closest?.('a[href]')
+        if (!a || !view.dom.contains(a)) return false
+        window.open(a.getAttribute('href'), '_blank', 'noopener,noreferrer')
+        return true
+      },
+    },
     onUpdate: ({ editor: ed }) => {
       lastLocal.current = Date.now()
       clearTimeout(saveTimer.current)
@@ -71,6 +100,14 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
   }, [note.html, editor])
 
   useEffect(() => { editor?.setEditable(!note.trashed) }, [note.trashed, editor])
+
+  // Ctrl+S: save this note right away (capture phase runs before the app-wide sync shortcut).
+  useEffect(() => {
+    if (!editor) return
+    const on = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !editor.isDestroyed) flushSave(editor) }
+    window.addEventListener('keydown', on, true)
+    return () => window.removeEventListener('keydown', on, true)
+  }, [editor]) // eslint-disable-line
 
   const st = useEditorState({
     editor,
@@ -95,11 +132,20 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
 
   const setBlock = (v) => v === 'p' ? c().setParagraph().run() : c().toggleHeading({ level: Number(v[1]) }).run()
   const addLink = () => {
-    const prev = editor.getAttributes('link').href || ''
-    const url = prompt('Link URL (empty to remove)', prev)
-    if (url === null) return
-    if (!url) c().extendMarkRange('link').unsetLink().run()
-    else c().extendMarkRange('link').setLink({ href: /^https?:|^mailto:/.test(url) ? url : 'https://' + url }).run()
+    editor.chain().extendMarkRange('link').run()
+    const { from, to } = editor.state.selection
+    setLinkModal({ href: editor.getAttributes('link').href || '', text: editor.state.doc.textBetween(from, to, ' '), editing: editor.isActive('link') })
+  }
+  const applyLink = ({ href, text }) => {
+    setLinkModal(null)
+    const url = href.trim()
+    if (!url) return c().extendMarkRange('link').unsetLink().run()
+    const full = /^[a-z][\w+.-]*:/i.test(url) ? url : /^[^\s@]+@[^\s@]+$/.test(url) ? 'mailto:' + url : 'https://' + url
+    const label = text.trim() || url
+    const { from, to } = editor.state.selection
+    const current = editor.state.doc.textBetween(from, to, ' ')
+    if (current && current === label) c().extendMarkRange('link').setLink({ href: full }).run()
+    else c().insertContentAt({ from, to }, { type: 'text', text: label, marks: [{ type: 'link', attrs: { href: full } }] }).run()
   }
   const addImage = () => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'
@@ -138,7 +184,7 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
     <div className="editor-wrap">
       <header className="topbar" style={{ padding: '10px 16px' }}>
         <button className="icon-btn mobile-only" aria-label="Back to list" onClick={() => go({ view: 'notes' })}><ArrowLeft size={18} /></button>
-        <button className="icon-btn hide-mobile" aria-label={collapsed ? 'Show sidebar and note list' : 'Hide sidebar and note list'} title={(collapsed ? 'Show' : 'Hide') + ' sidebar & list (Ctrl+\\)'} onClick={toggleCollapse}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>
+        <button className="icon-btn hide-mobile" aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'} title={(collapsed ? 'Show' : 'Hide') + ' sidebar (Ctrl+\\)'} onClick={toggleCollapse}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>
         <div className="small muted" style={{ flex: '1 1 200px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           <select className="crumb-folder" aria-label="Folder" title="Move to folder" value={note.folderId || ''} disabled={note.trashed} onChange={(e) => actions.updateNote(note, { folderId: e.target.value || null })}>
             <option value="">No folder</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -208,8 +254,13 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
           <B icon={ImagePlus} label="Image" run={addImage} />
           <B icon={Table2} label="Insert table" run={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} />
           {st.inTable && <>
+            <B icon={ArrowUpToLine} label="Add row above" run={() => c().addRowBefore().run()} />
             <B icon={Rows3} label="Add row below" run={() => c().addRowAfter().run()} />
+            <B icon={ArrowLeftToLine} label="Add column left" run={() => c().addColumnBefore().run()} />
             <B icon={Columns3} label="Add column right" run={() => c().addColumnAfter().run()} />
+            <B icon={HeadingIcon} label="Toggle header row" run={() => c().toggleHeaderRow().run()} />
+            <B icon={Merge} label="Merge selected cells" run={() => c().mergeCells().run()} />
+            <B icon={Split} label="Split cell" run={() => c().splitCell().run()} />
             <button className="btn ghost small" onClick={() => c().deleteRow().run()}>− row</button>
             <button className="btn ghost small" onClick={() => c().deleteColumn().run()}>− col</button>
             <button className="btn ghost small danger" onClick={() => c().deleteTable().run()}>✕ table</button>
@@ -224,9 +275,9 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
           <div className="editor-body">
             <div className="row wrap" style={{ gap: 6, marginBottom: 14 }}>
               {(note.tags || []).map((t) => (
-                <span key={t} className="chip tag">#{t}{!note.trashed && <button className="icon-btn sm" style={{ width: 16, height: 16 }} aria-label={'Remove tag ' + t} onClick={() => actions.updateNote(note, { tags: note.tags.filter((x) => x !== t) })}><X size={11} /></button>}</span>
+                <span key={t} className="chip tag">{t}{!note.trashed && <button className="icon-btn sm" style={{ width: 16, height: 16 }} aria-label={'Remove tag ' + t} onClick={() => actions.updateNote(note, { tags: note.tags.filter((x) => x !== t) })}><X size={11} /></button>}</span>
               ))}
-              {!note.trashed && <input aria-label="Add tag" placeholder="+ add tag" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)}
+              {!note.trashed && <input aria-label="Add tag" placeholder="Add tag" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag() } }} onBlur={addTag}
                 style={{ background: 'none', border: '1px dashed var(--line)', borderRadius: 99, padding: '4px 10px', fontSize: 12, outline: 0, width: 110 }} />}
             </div>
@@ -239,6 +290,7 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
         </div>
       </div>
 
+      {linkModal && <LinkModal init={linkModal} close={() => { setLinkModal(null); editor.commands.focus() }} save={applyLink} />}
       {wordModal && <WordModal init={wordModal} close={() => setWordModal(null)} />}
     </div>
   )
@@ -256,6 +308,25 @@ function HighlightPicker({ on, pick }) {
         </div>
       )}
     </span>
+  )
+}
+
+function LinkModal({ init, close, save }) {
+  const [v, setV] = useState(init)
+  const submit = (e) => { e.preventDefault(); save(v) }
+  return (
+    <div className="modal-back" onMouseDown={close}>
+      <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} role="dialog" aria-label="Link">
+        <h2 style={{ fontSize: 18 }}><Link2 size={17} style={{ verticalAlign: -3, color: 'var(--blue)' }} /> {init.editing ? 'Edit link' : 'Insert link'}</h2>
+        <label className="field">Text to show<input className="input" value={v.text} placeholder="Link text" onChange={(e) => setV({ ...v, text: e.target.value })} autoFocus={!v.text} /></label>
+        <label className="field">Address<input className="input" value={v.href} placeholder="example.com" onChange={(e) => setV({ ...v, href: e.target.value })} autoFocus={!!v.text} onKeyDown={(e) => e.key === 'Escape' && close()} /></label>
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          {init.editing && <button type="button" className="btn danger" style={{ marginRight: 'auto' }} onClick={() => save({ ...v, href: '' })}>Remove link</button>}
+          <button type="button" className="btn" onClick={close}>Cancel</button>
+          <button type="submit" className="btn primary" disabled={!v.href.trim()}>{init.editing ? 'Update' : 'Insert'}</button>
+        </div>
+      </form>
+    </div>
   )
 }
 

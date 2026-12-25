@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search, FileText, BookA, Hash, Folder, Plus } from 'lucide-react'
+import { Search, FileText, BookA, Tag, Folder, Plus } from 'lucide-react'
 import { useStore } from '../store'
 
 // Ctrl+K: search everything (notes, words, tags, folders) + quick actions.
@@ -19,7 +19,7 @@ export default function Palette({ go, close }) {
       .forEach((w) => r.push({ icon: BookA, label: w.word, sub: w.meaning, color: 'var(--cyan-text)', run: () => go({ view: 'words' }) }))
     Object.values(data.folders).filter((f) => has(f.name)).slice(0, 4).forEach((f) => r.push({ icon: Folder, label: f.name, sub: 'Folder', run: () => go({ view: 'notes', filter: 'folder', value: f.id }) }))
     const tags = new Set(); Object.values(data.notes).forEach((n) => (n.tags || []).forEach((x) => tags.add(x)))
-    ;[...tags].filter((x) => has(x)).slice(0, 4).forEach((x) => r.push({ icon: Hash, label: x, sub: 'Tag', run: () => go({ view: 'notes', filter: 'tag', value: x }) }))
+    ;[...tags].filter((x) => has(x)).slice(0, 4).forEach((x) => r.push({ icon: Tag, label: x, sub: 'Tag', run: () => go({ view: 'notes', filter: 'tag', value: x }) }))
     return r
   }, [q, data]) // eslint-disable-line
 
@@ -29,7 +29,7 @@ export default function Palette({ go, close }) {
       <div className="modal" style={{ width: 'min(620px,100%)', padding: 0, gap: 0 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Search">
         <div className="row" style={{ padding: '14px 16px', borderBottom: '1px solid var(--line)' }}>
           <Search size={18} className="muted" />
-          <input autoFocus placeholder="Search notes, words, folders, tags…" value={q} aria-label="Search"
+          <input autoFocus placeholder="Search notes, words, folders and tags" value={q} aria-label="Search"
             onChange={(e) => { setQ(e.target.value); setSel(0) }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') close()

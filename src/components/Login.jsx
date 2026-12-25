@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NotebookPen, Eye, EyeOff, MailCheck, Loader2 } from 'lucide-react'
 import { useStore } from '../store'
+import { ThemeButton } from './Topbar'
 import {
   firebaseConfigured, missingConfig, loginWithGoogle, signInWithEmail, signUpWithEmail, resetPassword,
   resendVerification, refreshUser, logout, authMessage, GMAIL_RE,
@@ -18,6 +19,7 @@ const GoogleIcon = () => (
 function Shell({ children }) {
   return (
     <div className="login">
+      <div className="login-theme"><ThemeButton /></div>
       <div className="card auth-card">
         <div className="brand-mark" style={{ width: 56, height: 56, borderRadius: 16, margin: '0 auto' }}><NotebookPen size={28} /></div>
         {children}

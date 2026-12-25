@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { LayoutDashboard, NotebookText, Pin, Trash2, BookA, Brain, FileText, Hash, Settings, NotebookPen, X, LogOut, PanelLeftClose, PanelLeftOpen, Keyboard } from 'lucide-react'
+import { LayoutDashboard, NotebookText, Pin, Trash2, BookA, Brain, FileText, Tag, Settings, NotebookPen, X, LogOut, PanelLeftClose, PanelLeftOpen, Keyboard } from 'lucide-react'
 import { useStore } from '../store'
 import { logout } from '../firebase'
 
@@ -48,7 +48,7 @@ export default function Sidebar({ route, go, open, close, collapsed, toggleColla
           <div className="section-label">TAGS</div>
           {tags.length === 0 && <div className="small muted" style={{ padding: '2px 12px' }}>Add tags in a note</div>}
           {tags.slice(0, 20).map(([t, c]) => (
-            <Item key={t} icon={Hash} label={t} count={c} active={is('notes', 'tag', t)} onClick={() => go({ view: 'notes', filter: 'tag', value: t })} />
+            <Item key={t} icon={Tag} label={t} count={c} active={is('notes', 'tag', t)} onClick={() => go({ view: 'notes', filter: 'tag', value: t })} />
           ))}
         </>}
 

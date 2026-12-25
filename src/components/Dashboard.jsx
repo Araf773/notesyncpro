@@ -60,7 +60,7 @@ export default function Dashboard({ go, openMenu, openPalette }) {
                       <span className="small muted" style={{ flexShrink: 0 }}>{timeAgo(n.updatedAt)}</span>
                     </div>
                     <div className="small muted" style={{ lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.text || 'Empty note'}</div>
-                    <div className="small tag">{[data.folders[n.folderId]?.name, ...(n.tags || []).map((t) => '#' + t)].filter(Boolean).join(' · ')}</div>
+                    <div className="small tag">{[data.folders[n.folderId]?.name, ...(n.tags || [])].filter(Boolean).join(' · ')}</div>
                   </button>
                 ))}
               </div>

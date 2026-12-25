@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, Brain, Search, Trash2, X, ClipboardPaste, ArrowDown } from 'lucide-react'
+import { Upload, Brain, Search, Trash2, X } from 'lucide-react'
 import { useStore, wordsInRange } from '../store'
 import Topbar from './Topbar'
 
@@ -138,7 +138,7 @@ export default function Words({ go, openMenu, openPalette }) {
                     <td><input className={'sheet-input bold' + (dup ? ' warn' : '')} data-col="word" data-draft="1" placeholder={i === 0 ? 'New word' : ''} value={d.word}
                       title={dup ? `Already in your list — saving will update its meaning` : undefined}
                       onChange={(e) => setDraft(d.key, 'word', e.target.value)} onKeyDown={onKey} onPaste={(e) => onPasteDraft(e, d.key)} aria-label="New word" /></td>
-                    <td><input className="sheet-input" data-col="meaning" data-draft="1" placeholder={i === 0 ? 'Meaning (any language)' : ''} value={d.meaning}
+                    <td><input className="sheet-input" data-col="meaning" data-draft="1" placeholder={i === 0 ? 'Meaning' : ''} value={d.meaning}
                       onChange={(e) => setDraft(d.key, 'meaning', e.target.value)} onKeyDown={onKey} onPaste={(e) => onPasteDraft(e, d.key)} aria-label="New meaning" /></td>
                     <td colSpan={2} className="small muted">{dup ? 'exists' : ''}</td>
                   </tr>
@@ -149,11 +149,6 @@ export default function Words({ go, openMenu, openPalette }) {
           {all.length > 0 && list.length === 0 && <div className="empty" style={{ padding: 20 }}>No words match this filter.</div>}
         </div>
 
-        <div className="row wrap small muted" style={{ gap: 18 }}>
-          <span><ArrowDown size={13} style={{ verticalAlign: -2 }} /> Type in the empty rows — a row saves when both cells are filled and you move on. <b>Enter</b> goes to the next row.</span>
-          <span><ClipboardPaste size={13} style={{ verticalAlign: -2 }} /> Paste many at once: copy two columns from Excel / Google Sheets, or lines like <code>word - meaning</code>, into an empty cell.</span>
-          <span>Click any saved cell to edit it.</span>
-        </div>
       </div>
     </>
   )

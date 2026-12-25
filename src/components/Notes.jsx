@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Plus, Search, Pin, Menu, LayoutGrid, List as ListIcon, FileText, Folder, Pencil } from 'lucide-react'
 import { FolderModal, FOLDER_COLORS } from './Sidebar'
 import { useStore, timeAgo } from '../store'
@@ -14,10 +14,22 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
   const [grid, setGrid] = useState(false)
   const [focus, setFocus] = useState(false)
   const [editingFolder, setEditingFolder] = useState(null)
+  const [listW, setListW] = useState(() => Number(localStorage.getItem('notesync-list-width')) || 320)
+  const listRef = useRef(null)
+  // Drag the list's right edge to resize it (remembered on this device).
+  const startResize = (e) => {
+    e.preventDefault()
+    const left = listRef.current.getBoundingClientRect().left
+    let w = listW
+    const move = (ev) => { w = Math.min(560, Math.max(240, ev.clientX - left)); setListW(w) }
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('notesync-list-width', w) }
+    document.body.classList.add('resizing')
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
+  }
   const folders = Object.values(data.folders).sort((a, b) => a.name.localeCompare(b.name))
 
   const { filter, value } = route
-  const title = filter === 'pinned' ? 'Pinned' : filter === 'trash' ? 'Trash' : filter === 'folder' ? (data.folders[value]?.name || 'Folder') : filter === 'tag' ? '#' + value : 'All notes'
+  const title = filter === 'pinned' ? 'Pinned' : filter === 'trash' ? 'Trash' : filter === 'folder' ? (data.folders[value]?.name || 'Folder') : filter === 'tag' ? value : 'All notes'
 
   const list = useMemo(() => {
     let l = Object.values(data.notes).filter((n) => (filter === 'trash' ? n.trashed : !n.trashed))
@@ -27,7 +39,7 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
     if (q.trim()) {
       const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
       l = l.filter((n) => {
-        const hay = [(n.title || ''), (n.text || ''), stripHtml(n.html), ...(n.tags || []).map((t) => '#' + t), data.folders[n.folderId]?.name || ''].join(' ').toLowerCase()
+        const hay = [(n.title || ''), (n.text || ''), stripHtml(n.html), ...(n.tags || []), data.folders[n.folderId]?.name || ''].join(' ').toLowerCase()
         return terms.every((t) => hay.includes(t))
       })
     }
@@ -39,9 +51,10 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
   const openNote = (id) => go({ filter, value, note: id })
 
   return (
-    <div className={'notes-layout' + (open ? ' has-open' : '') + (focus ? ' focus' : '') + (collapsed ? ' list-hidden' : '')}>
+    <div className={'notes-layout' + (open ? ' has-open' : '') + (focus ? ' focus' : '') }>
       {!(grid && !open) && (
-        <div className="note-list">
+        <div className="note-list" ref={listRef} style={{ '--list-w': listW + 'px' }}>
+          <div className="list-resizer hide-mobile" onPointerDown={startResize} onDoubleClick={() => { setListW(320); localStorage.removeItem('notesync-list-width') }} title="Drag to resize · double-click to reset" aria-hidden="true" />
           <div style={{ padding: '14px 12px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="row">
               <button className="icon-btn mobile-only" onClick={openMenu} aria-label="Open menu"><Menu size={19} /></button>
@@ -49,7 +62,7 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
               <button className="icon-btn" aria-label="Grid view" title="Grid view" onClick={() => { setGrid(true); go({ filter, value }) }}><LayoutGrid size={16} /></button>
               {filter !== 'trash' && <button className="btn primary" style={{ padding: '7px 11px' }} onClick={newNote}><Plus size={15} /> New</button>}
             </div>
-            <label className="search" style={{ flex: 'none' }}><Search size={15} /><input placeholder="Search title, text, #tag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search notes" /></label>
+            <label className="search" style={{ flex: 'none' }}><Search size={15} /><input placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search notes" /></label>
             <div className="row wrap" style={{ gap: 6 }} aria-label="Folders">
               <button className={'chip' + (filter === 'all' ? ' on' : '')} onClick={() => go({})}>All</button>
               {folders.map((f) => (
@@ -77,7 +90,7 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
                 <div className="t">{n.pinned && <Pin size={13} color="var(--blue-text)" />}<span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title || 'Untitled'}</span>
                   {n.source?.endsWith('.md') && <FileText size={13} color="var(--amber-text)" />}<span className="small muted" style={{ fontWeight: 400 }}>{timeAgo(n.updatedAt)}</span></div>
                 <div className="p">{n.text || 'Empty note'}</div>
-                {(n.tags?.length > 0 || n.folderId) && <div className="small tag" style={{ marginTop: 6 }}>{[data.folders[n.folderId]?.name, ...(n.tags || []).map((t) => '#' + t)].filter(Boolean).join(' · ')}</div>}
+                {(n.tags?.length > 0 || n.folderId) && <div className="small tag" style={{ marginTop: 6 }}>{[data.folders[n.folderId]?.name, ...(n.tags || [])].filter(Boolean).join(' · ')}</div>}
               </button>
             ))}
           </div>
@@ -91,7 +104,7 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
           <header className="topbar">
             <button className="icon-btn mobile-only" onClick={openMenu} aria-label="Open menu"><Menu size={19} /></button>
             <h1 className="display" style={{ fontSize: 22, flex: '1 1 160px' }}>{title}</h1>
-            <label className="search"><Search size={15} /><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search notes" /></label>
+            <label className="search"><Search size={15} /><input placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search notes" /></label>
             <button className="icon-btn" aria-label="List view" onClick={() => setGrid(false)}><ListIcon size={17} /></button>
             <SyncPill /><SyncButton /><ThemeButton />
             {filter !== 'trash' && <button className="btn primary" onClick={newNote}><Plus size={15} /> New</button>}
@@ -102,7 +115,7 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
                 <button key={n.id} className="note-card" onClick={() => { setGrid(false); openNote(n.id) }}>
                   <div className="row between" style={{ width: '100%' }}><b style={{ fontSize: 16 }}>{n.pinned && <Pin size={13} color="var(--blue-text)" />} {n.title || 'Untitled'}</b><span className="small muted">{timeAgo(n.updatedAt)}</span></div>
                   <div className="muted" style={{ fontSize: 13, lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.text || 'Empty note'}</div>
-                  <div className="small tag" style={{ marginTop: 'auto' }}>{(n.tags || []).map((t) => '#' + t).join(' ')}</div>
+                  <div className="small tag" style={{ marginTop: 'auto' }}>{(n.tags || []).join(' · ')}</div>
                 </button>
               ))}
             </div>

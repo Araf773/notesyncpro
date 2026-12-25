@@ -42,10 +42,13 @@ function Shell() {
   }, [autoCollapse, collapsed, actions])
   useEffect(() => { setOverride(null) }, [route.view])
   useEffect(() => {
-    const on = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggleCollapse() } }
+    const on = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggleCollapse() }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (user) actions.sync() }
+    }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [toggleCollapse])
+  }, [toggleCollapse, actions, user])
   const [menuOpen, setMenuOpen] = useState(false)
   const [palette, setPalette] = useState(false)
 

@@ -81,7 +81,7 @@ export default function Typing({ openMenu }) {
           <label className="row small" style={{ marginLeft: 'auto', cursor: 'pointer' }}><input type="checkbox" checked={showKb} onChange={(e) => setShowKb(e.target.checked)} /> Keyboard guide</label>
         </div>
         {source === 'custom' && (
-          <textarea className="input" rows={3} placeholder="Paste a paragraph from your book, a list of words, anything…" value={custom} onChange={(e) => setCustom(e.target.value)} />
+          <textarea className="input" rows={3} placeholder="Paste a paragraph or a list of words" value={custom} onChange={(e) => setCustom(e.target.value)} />
         )}
 
         {target ? (
