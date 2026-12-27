@@ -5,11 +5,11 @@
 import { collection, doc, onSnapshot, writeBatch, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 
-export const COLLECTIONS = ['notes', 'folders', 'words', 'meta']
+export const COLLECTIONS = ['notes', 'folders', 'words', 'meta', 'todos']
 export const AUTO_SYNC_MS = 10000
 
 export function createSync(uid, onChange) {
-  const data = { notes: {}, folders: {}, words: {}, meta: {} }
+  const data = { notes: {}, folders: {}, words: {}, meta: {}, todos: {} }
   const pending = {} // key "col/id" -> {col, id, value|null}
   let status = { state: 'connecting', lastSync: null, pending: 0, error: null }
   const unsubs = []

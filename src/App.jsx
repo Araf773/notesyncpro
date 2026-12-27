@@ -14,6 +14,7 @@ const Practice = lazy(() => import('./components/Practice'))
 const MarkdownView = lazy(() => import('./components/MarkdownView'))
 const Settings = lazy(() => import('./components/Settings'))
 const Typing = lazy(() => import('./components/Typing'))
+const Todos = lazy(() => import('./components/Todos'))
 
 // route = { view, filter, value, note }
 function parseHash() {
@@ -69,13 +70,13 @@ function Shell() {
   if (!user) return pendingVerification ? <VerifyEmail /> : <Login />
 
   const props = { route, go, collapsed, toggleCollapse, openMenu: () => setMenuOpen(true), openPalette: () => setPalette(true) }
-  const V = { dashboard: Dashboard, notes: Notes, words: Words, practice: Practice, markdown: MarkdownView, typing: Typing, settings: Settings }[route.view] || Dashboard
+  const V = { dashboard: Dashboard, notes: Notes, words: Words, practice: Practice, markdown: MarkdownView, typing: Typing, todos: Todos, settings: Settings }[route.view] || Dashboard
 
   return (
     <div className="app">
       <Sidebar route={route} go={go} open={menuOpen} close={() => setMenuOpen(false)} collapsed={collapsed} toggleCollapse={toggleCollapse} />
       <div className="main"><Suspense fallback={<div className="empty">Loading…</div>}><V {...props} /></Suspense></div>
-      <Reminder go={go} />
+      {route.view !== 'practice' && <Reminder go={go} />}
       {palette && <Palette go={go} close={() => setPalette(false)} />}
     </div>
   )

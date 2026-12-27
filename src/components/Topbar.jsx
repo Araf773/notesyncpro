@@ -19,7 +19,7 @@ export function SyncPill() {
   else if (s === 'error') { label = 'Sync error'; Icon = AlertTriangle }
   else label = 'Synced'
   return (
-    <span className={'sync-pill sync-' + s} title={status.error || (status.lastSync ? 'Last sync ' + new Date(status.lastSync).toLocaleTimeString() : '')} role="status">
+    <span className={'sync-pill top-extra sync-' + s} title={status.error || (status.lastSync ? 'Last sync ' + new Date(status.lastSync).toLocaleTimeString() : '')} role="status">
       <Icon size={14} className={s === 'syncing' || s === 'connecting' ? 'spin' : ''} />{label}
     </span>
   )
@@ -27,13 +27,13 @@ export function SyncPill() {
 
 export function SyncButton() {
   const { actions, status } = useStore()
-  return <button className="btn" onClick={actions.sync} disabled={status.state === 'syncing'} aria-label="Sync now"><RefreshCw size={15} className={status.state === 'syncing' ? 'spin' : ''} /> <span>Sync</span></button>
+  return <button className="btn top-extra" onClick={actions.sync} disabled={status.state === 'syncing'} aria-label="Sync now"><RefreshCw size={15} className={status.state === 'syncing' ? 'spin' : ''} /> <span>Sync</span></button>
 }
 
 export function ThemeButton() {
   const { settings, actions } = useStore()
   const dark = settings.theme === 'dark'
-  return <button className="icon-btn" style={{ border: '1px solid var(--line)', width: 38, height: 38, borderRadius: 11 }} aria-label="Toggle theme"
+  return <button className="icon-btn top-extra" style={{ border: '1px solid var(--line)', width: 38, height: 38, borderRadius: 11 }} aria-label="Toggle theme"
     onClick={() => actions.setSettings({ theme: dark ? 'light' : 'dark' })}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
 }
 

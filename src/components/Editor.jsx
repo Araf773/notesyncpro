@@ -182,13 +182,13 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
 
   return (
     <div className="editor-wrap">
-      <header className="topbar" style={{ padding: '10px 16px' }}>
+      <header className="topbar editor-head" style={{ padding: '10px 16px' }}>
         <button className="icon-btn mobile-only" aria-label="Back to list" onClick={() => go({ view: 'notes' })}><ArrowLeft size={18} /></button>
         <button className="icon-btn hide-mobile" aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'} title={(collapsed ? 'Show' : 'Hide') + ' sidebar (Ctrl+\\)'} onClick={toggleCollapse}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>
         <div className="small muted" style={{ flex: '1 1 200px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           <select className="crumb-folder" aria-label="Folder" title="Move to folder" value={note.folderId || ''} disabled={note.trashed} onChange={(e) => actions.updateNote(note, { folderId: e.target.value || null })}>
             <option value="">No folder</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select> / <b style={{ color: 'var(--fg)' }}>{note.title || 'Untitled'}</b> · edited {timeAgo(note.updatedAt)}
+          </select> / <b style={{ color: 'var(--fg)' }}>{note.title || 'Untitled'}</b><span className="hide-mobile"> · edited {timeAgo(note.updatedAt)}</span>
         </div>
         {note.trashed ? (
           <>
@@ -198,10 +198,10 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
         ) : (
           <>
             <button className={'icon-btn' + (note.pinned ? ' on' : '')} aria-label={note.pinned ? 'Unpin' : 'Pin'} title={note.pinned ? 'Unpin' : 'Pin'} onClick={() => actions.updateNote(note, { pinned: !note.pinned })}>{note.pinned ? <PinOff size={17} /> : <Pin size={17} />}</button>
-            <select className="btn" aria-label="Export" value="" onChange={(e) => { if (e.target.value === 'print') print(); else exportAs(e.target.value); e.target.value = '' }} style={{ paddingRight: 8 }}>
+            <select className="btn export-select" aria-label="Export" value="" onChange={(e) => { if (e.target.value === 'print') print(); else exportAs(e.target.value); e.target.value = '' }} style={{ paddingRight: 8 }}>
               <option value="" disabled>Export…</option><option value="md">Markdown (.md)</option><option value="html">HTML</option><option value="txt">Plain text</option><option value="print">Print / PDF</option>
             </select>
-            <button className="icon-btn" aria-label="Focus mode" title="Focus mode" onClick={() => setFocus(!focus)}>{focus ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
+            <button className="icon-btn hide-mobile" aria-label="Focus mode" title="Focus mode" onClick={() => setFocus(!focus)}>{focus ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
             <button className="icon-btn" aria-label="Move to trash" title="Move to trash" onClick={() => { flushSave(editor); actions.updateNote(note, { trashed: true, pinned: false }); go({ view: 'notes' }) }}><Trash2 size={17} /></button>
           </>
         )}
@@ -284,7 +284,7 @@ export default function Editor({ note, go, focus, setFocus, collapsed, toggleCol
             <input className="title-input" placeholder="Untitled" value={note.title} readOnly={note.trashed} aria-label="Title"
               onChange={(e) => actions.updateNote(note, { title: e.target.value })}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); editor.commands.focus('start') } }} />
-            <div className="small muted" style={{ margin: '6px 0 26px' }}>{st.words} words · {st.chars} characters · {Math.max(1, Math.round(st.words / 220))} min read</div>
+            <div className="small muted word-stats" style={{ margin: '6px 0 26px' }}>{st.words} words · {st.chars} characters · {Math.max(1, Math.round(st.words / 220))} min read</div>
             <EditorContent editor={editor} />
           </div>
         </div>

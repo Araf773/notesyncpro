@@ -6,7 +6,7 @@ import { createSync, uid as newId } from './sync'
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
 
-const EMPTY = { notes: {}, folders: {}, words: {}, meta: {} }
+const EMPTY = { notes: {}, folders: {}, words: {}, meta: {}, todos: {} }
 const DEFAULT_SETTINGS = { theme: 'dark', reminderOn: true, reminderTime: '20:00', reminderSet: 'week', reminderCount: 15, editorFont: 'Inter', autoCollapseNotes: true, sidebarCollapsed: false, cardsPerScreen: 4 }
 
 // Offline engine: data stays in this browser only (no account). Same API as createSync.
@@ -99,6 +99,18 @@ export function StoreProvider({ children }) {
       const prev = data.meta.typing?.sessions || []
       put('meta', 'typing', { sessions: [...prev, { ...result, at: Date.now() }].slice(-100) })
     },
+    // To-dos are sent right away so the phone widget updates quickly.
+    addTodo(text) {
+      const t = text.trim(); if (!t) return
+      const now = Date.now()
+      put('todos', newId(), { text: t, done: false, createdAt: now, updatedAt: now }); engine.current?.flush()
+    },
+    setTodo(todo, patch) {
+      const { id, ...rest } = todo
+      put('todos', id, { ...rest, ...patch, ...(patch.done ? { doneAt: Date.now() } : {}), updatedAt: Date.now() }); engine.current?.flush()
+    },
+    deleteTodo(id) { remove('todos', id); engine.current?.flush() },
+    clearDoneTodos(todos) { Object.values(todos).filter((t) => t.done).forEach((t) => remove('todos', t.id)); engine.current?.flush() },
     setSettings(patch) { if (patch.theme) setLocalTheme(patch.theme); put('meta', 'settings', { ...settings, ...patch }) },
   }), [put, remove, data.meta, settings])
 

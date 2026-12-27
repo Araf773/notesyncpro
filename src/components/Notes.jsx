@@ -81,7 +81,6 @@ export default function Notes({ route, go, openMenu, collapsed, toggleCollapse }
                 {Object.entries(SORTS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </div>
-            <div className="row mobile-flex"><SyncPill /><SyncButton /></div>
           </div>
           <div className="note-list-items">
             {list.length === 0 && <div className="empty">{q ? 'No matches' : filter === 'trash' ? 'Trash is empty' : 'No notes here yet'}</div>}

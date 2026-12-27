@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { LayoutDashboard, NotebookText, Pin, Trash2, BookA, Brain, FileText, Tag, Settings, NotebookPen, X, LogOut, PanelLeftClose, PanelLeftOpen, Keyboard } from 'lucide-react'
+import { LayoutDashboard, NotebookText, Pin, Trash2, BookA, Brain, FileText, Tag, Settings, NotebookPen, X, LogOut, PanelLeftClose, PanelLeftOpen, Keyboard, ListTodo } from 'lucide-react'
 import { useStore } from '../store'
 import { logout } from '../firebase'
+import { SyncPill, SyncButton, ThemeButton } from './Topbar'
 
 export const FOLDER_COLORS = ['#1877F2', '#0891B2', '#10B981', '#F59E0B', '#EF4444', '#64748B', '#0F766E']
 
@@ -38,6 +39,7 @@ export default function Sidebar({ route, go, open, close, collapsed, toggleColla
         <Item icon={LayoutDashboard} label="Dashboard" active={is('dashboard')} onClick={() => go({ view: 'dashboard' })} />
         <Item icon={NotebookText} label="All notes" count={live.length} active={is('notes')} onClick={() => go({ view: 'notes' })} />
         <Item icon={Pin} label="Pinned" count={live.filter((n) => n.pinned).length} active={is('notes', 'pinned')} onClick={() => go({ view: 'notes', filter: 'pinned' })} />
+        <Item icon={ListTodo} label="To-dos" color="var(--orange-text)" count={Object.values(data.todos || {}).filter((t) => !t.done).length} active={is('todos')} onClick={() => go({ view: 'todos' })} />
         <Item icon={BookA} label="Word bank" color="var(--cyan-text)" count={Object.keys(data.words).length} active={is('words')} onClick={() => go({ view: 'words' })} />
         <Item icon={Brain} label="Flashcards & quiz" color="var(--green-text)" active={is('practice')} onClick={() => go({ view: 'practice' })} />
         <Item icon={Keyboard} label="Typing practice" color="var(--orange-text)" active={is('typing')} onClick={() => go({ view: 'typing' })} />
@@ -52,6 +54,7 @@ export default function Sidebar({ route, go, open, close, collapsed, toggleColla
           ))}
         </>}
 
+        <div className="side-tools mobile-flex"><SyncPill /><SyncButton /><ThemeButton /></div>
         <div style={{ marginTop: 'auto', paddingTop: 16 }}>
           {collapsed ? (
             <button className="nav-item" aria-label="Settings" title="Settings" onClick={() => go({ view: 'settings' })}><Settings size={17} /></button>
